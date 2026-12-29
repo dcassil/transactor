@@ -4,3 +4,12 @@ coverage/
 *.log
 .DS_Store
 *.tgz
+.shore/state.json
+.shore/cache/
+.shore/receipts/
+.shore/reports/
+.shore/proposals/
+.shore/blueprints/
+.shore/discovery-facts.json
+.shore/discovery-interview.json
+.shore/edit-gate-last-run.json
