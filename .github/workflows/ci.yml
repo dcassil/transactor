@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -22,4 +24,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm test:coverage
       - run: pnpm run depcruise
+      - name: Shore Guard rules (pull request)
+        if: github.event_name == 'pull_request'
+        run: pnpm run guard:rules --baseline-ref "${{ github.event.pull_request.base.sha }}"
+      - name: Shore Guard rules (push)
+        if: github.event_name != 'pull_request'
+        run: pnpm run guard:rules
       - run: pnpm build

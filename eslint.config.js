@@ -8,6 +8,8 @@ export default tseslint.config(
       'coverage/**',
       'node_modules/**',
       'eslint.config.js',
+      'eslint.config.shore.mjs',
+      '.shore/**',
       '*.config.ts',
       '.dependency-cruiser.cjs',
     ],
@@ -21,6 +23,11 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname,
       },
     },
+  },
+  {
+    // Plain JS files are outside tsconfig.json, so type-aware rules cannot run on them.
+    files: ['**/*.{js,mjs,cjs}'],
+    extends: [tseslint.configs.disableTypeChecked],
   },
   prettier,
 );
