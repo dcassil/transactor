@@ -21,5 +21,6 @@
     "tool": "eslint",
     "singleFileCommand": "shore-guard guards edit",
     "checkCommand": "shore-guard guards enforce --all"
-  }
+  },
+  "feedbackReports": "always"
 }
