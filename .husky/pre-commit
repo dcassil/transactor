@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# shore-guard:start
+npx --no-install shore-guard guards enforce --staged
+# shore-guard:end

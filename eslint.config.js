@@ -8,6 +8,7 @@ export default tseslint.config(
       'coverage/**',
       'node_modules/**',
       'eslint.config.js',
+      'eslint.config.shore.mjs',
       '*.config.ts',
       '.dependency-cruiser.cjs',
     ],

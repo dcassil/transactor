@@ -1,4 +1,25 @@
 {
   "schemaVersion": 1,
-  "repoConnectionId": "ed1ecdc6-4c96-4b48-bddb-18ed3ed1f1aa"
+  "repoConnectionId": "ed1ecdc6-4c96-4b48-bddb-18ed3ed1f1aa",
+  "installedGates": [
+    "shore-guard.edit",
+    "shore-guard.commit"
+  ],
+  "setupDecisions": {
+    "boundaries": "accepted",
+    "quality-caps": "accepted",
+    "shore-guard": "accepted",
+    "commit-hook": "accepted",
+    "on-save": "accepted",
+    "ci": "accepted",
+    "agent-instructions": "accepted"
+  },
+  "commitChecks": {
+    "typecheck": true
+  },
+  "lint": {
+    "tool": "eslint",
+    "singleFileCommand": "shore-guard guards edit",
+    "checkCommand": "shore-guard guards enforce --all"
+  }
 }
