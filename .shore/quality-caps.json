@@ -1,10 +1,6 @@
 {
   "version": 2,
-  "files": {
-    "src/transactor.ts": {
-      "max-lines": 298
-    }
-  },
+  "files": {},
   "graph": {
     "maxImportDepth": 2,
     "root": "src"

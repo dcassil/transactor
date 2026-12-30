@@ -1,4 +1,4 @@
-name: "CI Health Audit"
+name: 'CI Health Audit'
 
 on:
   push:
@@ -6,13 +6,13 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "0 6 * * 1"   # Weekly, Monday 06:00 UTC
+    - cron: '0 6 * * 1' # Weekly, Monday 06:00 UTC
   workflow_dispatch: {}
 
 jobs:
   # Report-only: never fails the build. Runs on every trigger.
   health-scan:
-    name: "CI Health Scan"
+    name: 'CI Health Scan'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,7 +28,7 @@ jobs:
 
   # Blocking gate: fails a PR when the score regresses past the threshold.
   health-gate:
-    name: "CI Health Gate"
+    name: 'CI Health Gate'
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -39,4 +39,4 @@ jobs:
         with:
           config: ./ci-health-audit.config.json
           mode: gate
-          fail-on-regression: "true"
+          fail-on-regression: 'true'
