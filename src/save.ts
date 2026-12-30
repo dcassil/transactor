@@ -15,15 +15,31 @@ export interface SaveHandlers<TData> {
   del: SaveHandler<TData> | undefined;
 }
 
-function throwIfNoHandler<TData>(
-  type: string,
-  handler: SaveHandler<TData> | undefined,
-): asserts handler is SaveHandler<TData> {
+/** The kind of save a transaction resolves to. */
+type SaveKind = 'add' | 'update' | 'delete';
+
+/** Resolves which handler a transaction belongs to; update is the default. */
+function saveKind<TData, TId>(transaction: InternalTransaction<TData, TId>): SaveKind {
+  if (transaction.options.add === true) {
+    return 'add';
+  }
+  return transaction.options.delete === true ? 'delete' : 'update';
+}
+
+function isSaveable<TData, TId>(transaction: InternalTransaction<TData, TId>): boolean {
+  return transaction.options.save === true;
+}
+
+/** Picks the handler for `kind`, throwing when the caller did not supply one. */
+function handlerFor<TData>(kind: SaveKind, handlers: SaveHandlers<TData>): SaveHandler<TData> {
+  const byKind = { add: handlers.post, update: handlers.put, delete: handlers.del };
+  const handler = byKind[kind];
   if (typeof handler !== 'function') {
     throw new Error(
-      `transaction was created with option: ${type}, but no valid function was given to handle this type.`,
+      `transaction was created with option: ${kind}, but no valid function was given to handle this type.`,
     );
   }
+  return handler;
 }
 
 /** Groups the payloads of saveable transactions by add/update/delete. */
@@ -32,17 +48,8 @@ export function sortByType<TData, TId>(
 ): SortedTransactions<TData> {
   const sorted: SortedTransactions<TData> = { add: [], update: [], delete: [] };
 
-  for (const transaction of transactions) {
-    if (transaction.options.save !== true) {
-      continue;
-    }
-    if (transaction.options.add === true) {
-      sorted.add.push(transaction.data);
-    } else if (transaction.options.delete === true) {
-      sorted.delete.push(transaction.data);
-    } else {
-      sorted.update.push(transaction.data);
-    }
+  for (const transaction of transactions.filter(isSaveable)) {
+    sorted[saveKind(transaction)].push(transaction.data);
   }
 
   return sorted;
@@ -57,23 +64,9 @@ export function saveEach<TData, TId>(
   queue: AsyncQueue,
   handlers: SaveHandlers<TData>,
 ): Promise<unknown[]> {
-  const promises: Promise<unknown>[] = [];
-
-  for (const transaction of transactions) {
-    if (transaction.options.save !== true) {
-      continue;
-    }
-    if (transaction.options.add === true) {
-      throwIfNoHandler('add', handlers.post);
-      promises.push(queue.run(handlers.post, transaction.data));
-    } else if (transaction.options.delete === true) {
-      throwIfNoHandler('delete', handlers.del);
-      promises.push(queue.run(handlers.del, transaction.data));
-    } else {
-      throwIfNoHandler('update', handlers.put);
-      promises.push(queue.run(handlers.put, transaction.data));
-    }
-  }
+  const promises = transactions
+    .filter(isSaveable)
+    .map((transaction) => queue.run(handlerFor(saveKind(transaction), handlers), transaction.data));
 
   return Promise.all(promises);
 }
@@ -83,20 +76,10 @@ export function saveBatch<TData>(
   sorted: SortedTransactions<TData>,
   handlers: SaveHandlers<TData[]>,
 ): Promise<unknown[]> {
-  const promises: unknown[] = [];
-
-  if (sorted.add.length > 0) {
-    throwIfNoHandler('add', handlers.post);
-    promises.push(handlers.post(sorted.add));
-  }
-  if (sorted.update.length > 0) {
-    throwIfNoHandler('update', handlers.put);
-    promises.push(handlers.put(sorted.update));
-  }
-  if (sorted.delete.length > 0) {
-    throwIfNoHandler('delete', handlers.del);
-    promises.push(handlers.del(sorted.delete));
-  }
+  const kinds: SaveKind[] = ['add', 'update', 'delete'];
+  const promises = kinds
+    .filter((kind) => sorted[kind].length > 0)
+    .map((kind) => handlerFor(kind, handlers)(sorted[kind]));
 
   return Promise.all(promises);
 }

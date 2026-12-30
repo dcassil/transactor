@@ -61,6 +61,19 @@ export function popThroughSaveable<TData, TId>(
   return removed;
 }
 
+/**
+ * Folds a later transaction onto an earlier "add" for the same id. A delete
+ * cancels the add (returns `undefined`); anything else stays an "add".
+ */
+function foldOntoAdd<TData, TId>(
+  later: InternalTransaction<TData, TId>,
+): InternalTransaction<TData, TId> | undefined {
+  if (later.options.delete === true) {
+    return undefined;
+  }
+  return { ...later, options: { save: later.options.save === true, add: true } };
+}
+
 /** Reduces transactions to the latest one per unique id (edge dedup). */
 export function latestEdge<TData, TId>(
   transactions: InternalTransaction<TData, TId>[],
@@ -74,20 +87,12 @@ export function latestEdge<TData, TId>(
       continue;
     }
 
-    const existing = result[index];
-    if (existing?.options.add === true) {
-      if (transaction.options.delete === true) {
-        // add-then-delete cancels out.
-        result.splice(index, 1);
-      } else {
-        // add-then-update stays an "add".
-        result[index] = {
-          ...transaction,
-          options: { save: transaction.options.save === true, add: true },
-        };
-      }
+    const wasAdd = result[index]?.options.add === true;
+    const next = wasAdd ? foldOntoAdd(transaction) : transaction;
+    if (next === undefined) {
+      result.splice(index, 1);
     } else {
-      result[index] = transaction;
+      result[index] = next;
     }
   }
 
